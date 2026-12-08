@@ -205,10 +205,10 @@ publishing {
 }
 
 signing {
-    useInMemoryPgpKeys(
-        System.getenv("SIGNING_KEY"),
-        System.getenv("SIGNING_PASSWORD"),
-    )
+    val signingKey = System.getenv("SIGNING_KEY")
+    // Builds without the key (JitPack, publishToMavenLocal) publish unsigned artifacts
+    isRequired = !signingKey.isNullOrEmpty()
+    useInMemoryPgpKeys(signingKey, System.getenv("SIGNING_PASSWORD"))
     sign(publishing.publications)
 }
 
