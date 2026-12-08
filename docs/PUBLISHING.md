@@ -153,6 +153,7 @@ Publishing configuration is defined in:
 - **Repository**: `com.github.afarber:OpenMapView`
 - **Build Environment**: Java 17 (specified in `jitpack.yml`)
 - **Build Plugin**: Uses existing `maven-publish` configuration
+- **Signing**: None. JitPack has no `SIGNING_KEY`, and without it the signing tasks are skipped
 
 ### Publishing Process
 
@@ -244,6 +245,7 @@ Solution: Check build logs at https://jitpack.io/#afarber/OpenMapView
 Common causes:
 
 - Missing `jitpack.yml` with correct JDK version
+- Signing made mandatory again ("No configured signatory"): `isRequired` in the `signing` blocks must stay false without `SIGNING_KEY`
 - Build configuration errors in `build.gradle.kts`
 - Missing dependencies or plugins
 
