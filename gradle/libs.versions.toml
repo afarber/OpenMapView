@@ -1,14 +1,14 @@
 [versions]
 # Plugins
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 spotless = "8.12.0"
-dokka = "2.3.0"
+dokka = "2.3.1"
 nmcp = "1.6.2"
 
 # AndroidX Core
 androidx-core = "1.19.1"
-androidx-lifecycle = "2.11.0"
+androidx-lifecycle = "2.11.1"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.8.0"
 androidx-fragment = "1.9.1"
@@ -31,13 +31,13 @@ ktor = "3.6.2"
 
 # Testing
 junit = "4.13.2"
-mockk = "1.14.12"
+mockk = "1.14.13"
 robolectric = "4.18.1"
 kotlinx-coroutines = "1.11.0"
 
 # Code Quality
 ktlint = "1.8.0"
-license-report = "3.1.5"
+license-report = "3.1.6"
 
 [libraries]
 # AndroidX Core
