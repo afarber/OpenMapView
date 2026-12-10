@@ -23,13 +23,12 @@ jobs:
     name: Build Documentation
     uses: ./.github/workflows/_docs.yml
 
-  deploy:
-    name: Deploy to GitHub Pages
+  # Uploading in a separate job keeps the deploy job from looking up the Pages
+  # artifact right after its upload, when the artifact listing may not show it yet
+  package:
+    name: Package Pages Artifact
     needs: build-docs
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Download documentation artifact
@@ -43,6 +42,15 @@ jobs:
         with:
           path: ./docs
 
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
