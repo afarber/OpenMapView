@@ -16,7 +16,7 @@ This document lists all public non-deprecated methods of the `MapView` and `Goog
 | `onPause()`                       | `void`      |                                                                    |
 | `onStop()`                        | `void`      | Not needed - OpenMapView manages its lifecycle automatically       |
 | `onDestroy()`                     | `void`      | Optional - called automatically when the view is detached          |
-| `onSaveInstanceState(Bundle)`     | `void`      | Not implemented                                                     |
+| `onSaveInstanceState(Bundle)`     | `void`      | Not needed - a map view with an id saves its camera position itself |
 | `onLowMemory()`                   | `void`      | Not implemented                                                     |
 | `getMapAsync(OnMapReadyCallback)` | `void`      | Not needed - map is immediately available after view creation      |
 | `onEnterAmbient(Bundle)`          | `void`      | Not implemented - wearable-specific feature                         |
