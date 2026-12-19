@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DraggableMarkersScreen() {
-    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2380), 13.5f) }
+    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2380), 13f) }
     // The route from the start over the stops to the destination
     val route = remember { mutableStateListOf<Stop>() }
     var nextId by remember { mutableIntStateOf(0) }

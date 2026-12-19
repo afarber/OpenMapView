@@ -42,7 +42,7 @@ public class MainActivity extends AppCompatActivity {
 
         mapView = findViewById(R.id.map_view);
         status = findViewById(R.id.status);
-        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2380), 13.5f));
+        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2380), 13f));
 
         line = mapView.addPolyline(new PolylineOptions()
                 .add(START, DESTINATION)

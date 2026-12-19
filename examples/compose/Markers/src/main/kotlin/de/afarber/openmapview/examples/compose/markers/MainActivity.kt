@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MarkersScreen() {
     val cameraPositionState =
-        rememberCameraPositionState { position = CameraPosition(LatLng(51.4687, 7.2392), 13f) }
+        rememberCameraPositionState { position = CameraPosition(LatLng(51.4687, 7.2392), 12f) }
     val markerStates = remember { PLACES.map { MarkerState(it.position) } }
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     var event by rememberSaveable { mutableStateOf("") }

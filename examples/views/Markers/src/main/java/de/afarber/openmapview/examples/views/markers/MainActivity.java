@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
         mapView = findViewById(R.id.map_view);
         selectionText = findViewById(R.id.selection);
         eventText = findViewById(R.id.event);
-        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4687, 7.2392), 13f));
+        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4687, 7.2392), 12f));
 
         LatLngBounds.Builder bounds = LatLngBounds.builder();
         for (Place place : PLACES) {
