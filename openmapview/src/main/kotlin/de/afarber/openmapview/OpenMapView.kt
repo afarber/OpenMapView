@@ -1015,14 +1015,8 @@ public class OpenMapView
             if (uiSettings.isZoomControlsEnabled) {
                 val zoomAction = zoomControlsOverlay.handleTouch(x - mapPaddingLeft, y - mapPaddingTop)
                 if (zoomAction != 0) {
-                    val update = if (zoomAction > 0) CameraUpdateFactory.zoomIn() else CameraUpdateFactory.zoomOut()
                     // The map's own buttons animate and report an API animation
-                    controller.animateCamera(
-                        update,
-                        ZOOM_BUTTON_ANIMATION_MS,
-                        null,
-                        OnCameraMoveStartedListener.REASON_API_ANIMATION,
-                    )
+                    controller.animateZoomStep(if (zoomAction > 0) 1 else -1, ZOOM_BUTTON_ANIMATION_MS)
                     invalidate()
                     return
                 }
