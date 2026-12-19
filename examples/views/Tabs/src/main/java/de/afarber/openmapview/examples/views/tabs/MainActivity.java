@@ -8,6 +8,7 @@
 package de.afarber.openmapview.examples.views.tabs;
 
 import android.os.Bundle;
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -18,6 +19,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Draw behind the system bars, with readable status bar icons
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
         tabs = findViewById(R.id.tabs);

@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.Choreographer;
 import android.widget.Button;
 import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -66,6 +67,8 @@ public class MainActivity extends AppCompatActivity implements Choreographer.Fra
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Draw behind the system bars, with readable status bar icons
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
         mapView = findViewById(R.id.map_view);

@@ -10,10 +10,12 @@ package de.afarber.openmapview.examples.compose.groundoverlays
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +54,8 @@ private class Plan(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars, with readable status bar icons
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 GroundOverlaysScreen()
@@ -67,7 +71,8 @@ fun GroundOverlaysScreen() {
     val campus = remember { Plan("Campus plan, stretched over its bounds") }
     var selected by remember { mutableStateOf<Plan?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Keep the map and its controls clear of the system bars and the display cutout
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(modifier = Modifier.fillMaxSize(), cameraPositionState = cameraPositionState) {
             // Placed by position: the image is 1 km wide at the Stadtpark, its height follows the image
             GroundOverlay(
