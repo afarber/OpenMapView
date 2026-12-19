@@ -15,8 +15,10 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Point
 import android.location.Location
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcelable
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -27,6 +29,7 @@ import android.widget.FrameLayout
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -51,6 +54,10 @@ private const val TAP_ZOOM_ANIMATION_MS = 250
 
 // Duration of the camera animation back to north up for the compass
 private const val COMPASS_ANIMATION_MS = 300
+
+// Keys of the saved view state
+private const val STATE_SUPER = "super"
+private const val STATE_CAMERA = "camera"
 
 // How far two fingers turn before a rotate gesture turns the map
 private const val ROTATE_THRESHOLD_DEGREES = 10f
@@ -77,6 +84,11 @@ private const val QUICK_ZOOM_DP_PER_LEVEL = 100f
  * lifecycle owner of its view tree (the Activity, Fragment or Compose screen). When the
  * view is detached or that owner is destroyed, tile downloads and animations stop and the
  * HTTP client is closed. A view that is attached again keeps working.
+ *
+ * Like other views, a map view with an `android:id` saves its camera position and restores
+ * it when the Activity or Fragment is created again, e.g. after a rotation. The restored
+ * position replaces a camera set in `onCreate`. Set `android:saveEnabled="false"` to turn
+ * this off. Markers, shapes and other settings are not saved.
  *
  * ## Inherited View Methods
  *
@@ -2573,6 +2585,25 @@ public class OpenMapView
         private fun cancelInfoWindowAutoDismiss() {
             infoWindowDismissRunnable?.let { infoWindowHandler.removeCallbacks(it) }
             infoWindowDismissRunnable = null
+        }
+
+        override fun onSaveInstanceState(): Parcelable =
+            Bundle().apply {
+                putParcelable(STATE_SUPER, super.onSaveInstanceState())
+                putParcelable(STATE_CAMERA, controller.getCameraPosition())
+            }
+
+        override fun onRestoreInstanceState(state: Parcelable?) {
+            if (state !is Bundle) {
+                super.onRestoreInstanceState(state)
+                return
+            }
+            // After process death the bundle is read back without the app's class loader
+            state.classLoader = CameraPosition::class.java.classLoader
+            super.onRestoreInstanceState(BundleCompat.getParcelable(state, STATE_SUPER, Parcelable::class.java))
+            BundleCompat.getParcelable(state, STATE_CAMERA, CameraPosition::class.java)?.let {
+                moveCamera(CameraUpdateFactory.newCameraPosition(it))
+            }
         }
 
         override fun onAttachedToWindow() {
