@@ -10,9 +10,11 @@ package de.afarber.openmapview.examples.compose.clicks
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,8 @@ private val CITY_HALL = LatLng(51.4817, 7.2165)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars, with readable status bar icons
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 ClicksScreen()
@@ -68,7 +72,8 @@ fun ClicksScreen() {
     var nextNumber by rememberSaveable { mutableStateOf(1) }
     var status by rememberSaveable { mutableStateOf("Tap the map, or long-press to drop a marker") }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Keep the map and its controls clear of the system bars and the display cutout
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,

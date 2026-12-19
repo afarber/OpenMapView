@@ -10,6 +10,7 @@ package de.afarber.openmapview.examples.compose.tabs
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,8 @@ private val ROUTE = listOf(LatLng(51.4785, 7.2232), BOCHUM, LatLng(51.4447, 7.26
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars, with readable status bar icons
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 TabsScreen()

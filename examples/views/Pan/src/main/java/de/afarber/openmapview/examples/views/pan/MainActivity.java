@@ -9,6 +9,7 @@ package de.afarber.openmapview.examples.views.pan;
 
 import android.os.Bundle;
 import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import de.afarber.openmapview.BitmapDescriptorFactory;
@@ -42,6 +43,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Draw behind the system bars, with readable status bar icons
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
         // The map is ready right away: no getMapAsync() and no lifecycle forwarding needed

@@ -10,6 +10,7 @@ package de.afarber.openmapview.examples.compose.camera
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -72,6 +74,8 @@ private val PANEL_PADDING = PANEL_WIDTH + 32.dp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars, with readable status bar icons
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 CameraScreen()
@@ -106,7 +110,8 @@ fun CameraScreen() {
             }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Keep the map and its controls clear of the system bars and the display cutout
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,

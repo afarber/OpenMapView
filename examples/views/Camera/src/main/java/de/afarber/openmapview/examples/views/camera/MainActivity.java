@@ -10,6 +10,7 @@ package de.afarber.openmapview.examples.views.camera;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import de.afarber.openmapview.CameraUpdateFactory;
@@ -29,6 +30,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Draw behind the system bars, with readable status bar icons
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
         mapView = findViewById(R.id.map_view);

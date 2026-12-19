@@ -10,11 +10,13 @@ package de.afarber.openmapview.examples.compose.overlays
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +46,8 @@ private val NAMES = listOf("Hiking trails", "Cycling routes", "Mountain bike rou
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars, with readable status bar icons
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 OverlaysScreen()
@@ -68,7 +72,8 @@ fun OverlaysScreen() {
     val visible = remember { mutableStateListOf(true, true, true) }
     var transparency by rememberSaveable { mutableFloatStateOf(0f) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Keep the map and its controls clear of the system bars and the display cutout
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(modifier = Modifier.fillMaxSize(), cameraPositionState = cameraPositionState) {
             providers.forEachIndexed { index, provider ->
                 // A changed transparency or visibility updates the same overlay, which keeps

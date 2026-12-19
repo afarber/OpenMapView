@@ -10,11 +10,13 @@ package de.afarber.openmapview.examples.compose.scrollingpage
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +70,8 @@ private const val MORE =
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars, with readable status bar icons
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 Surface {
@@ -87,7 +91,7 @@ fun ScrollingPageScreen() {
     var interactiveTop by remember { mutableIntStateOf(0) }
     val scrollToInteractive: () -> Unit = { scope.launch { scrollState.animateScrollTo(interactiveTop) } }
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(PAGE_PADDING)) {
+    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scrollState).padding(PAGE_PADDING)) {
         Text("A day in Bochum", style = MaterialTheme.typography.headlineMedium)
 
         // A static preview: with its gestures off the map never claims a drag, so the
