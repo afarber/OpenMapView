@@ -40,7 +40,7 @@ public class MainActivity extends AppCompatActivity {
         mapView = findViewById(R.id.map_view);
         status = findViewById(R.id.status);
         slider = findViewById(R.id.slider_radius);
-        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4660, 7.2380), 12.4f));
+        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4660, 7.2380), 11.9f));
 
         // Radii are in meters, so a circle keeps its size on the ground at any zoom
         addCircle("Main Station", new LatLng(51.4783, 7.2231), 500f);

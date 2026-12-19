@@ -43,7 +43,7 @@ public class MainActivity extends AppCompatActivity {
         valuesText = findViewById(R.id.values);
         bearingSlider = findViewById(R.id.slider_bearing);
         transparencySlider = findViewById(R.id.slider_transparency);
-        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2450), 13.2f));
+        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2450), 12.7f));
 
         // Placed by position: the image is 1 km wide at the Stadtpark, its height follows the image
         festival = mapView.addGroundOverlay(new GroundOverlayOptions()

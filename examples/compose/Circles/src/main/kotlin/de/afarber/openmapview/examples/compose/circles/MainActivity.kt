@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun CirclesScreen() {
-    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4660, 7.2380), 12.4f) }
+    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4660, 7.2380), 11.9f) }
     val areas = remember { mutableStateListOf<Area>() }
     var nextId by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Area?>(null) }

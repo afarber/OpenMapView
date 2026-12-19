@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun GroundOverlaysScreen() {
-    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2450), 13.2f) }
+    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2450), 12.7f) }
     val festival = remember { Plan("Festival plan, ${FESTIVAL_WIDTH.roundToInt()} m wide") }
     val campus = remember { Plan("Campus plan, stretched over its bounds") }
     var selected by remember { mutableStateOf<Plan?>(null) }
