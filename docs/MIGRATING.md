@@ -93,7 +93,7 @@ dependencies {
 ```kotlin
 // Add to build.gradle.kts
 dependencies {
-    implementation("de.afarber:openmapview:0.30.7")
+    implementation("de.afarber:openmapview:1.0.0")
 }
 ```
 
