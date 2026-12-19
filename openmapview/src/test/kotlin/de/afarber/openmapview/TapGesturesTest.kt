@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowChoreographer
 import java.time.Duration
 
 /**
@@ -251,6 +252,26 @@ class TapGesturesTest {
         assertFalse(events.any { it == "started:${OnCameraMoveStartedListener.REASON_GESTURE}" })
         assertTrue(events.count { it == "started:${OnCameraMoveStartedListener.REASON_API_ANIMATION}" } >= 1)
         assertTrue(mapView.getCameraPosition().zoom > ZOOM)
+    }
+
+    @Test
+    fun testQuickTapsOnZoomButton_EndOnAWholeLevel() {
+        // Frames come only as the clock advances, one per 16 ms step
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        mapView.getUiSettings().isZoomControlsEnabled = true
+        mapView.draw(Canvas(createBitmap(SIZE, SIZE)))
+
+        tap(SIZE - 36f, SIZE - 108f)
+        // The second tap comes while the animation of the first one is running
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) }
+        val zoom = mapView.getCameraPosition().zoom
+        assertTrue("zoom $zoom", zoom > ZOOM && zoom < ZOOM + 1)
+        time += 100
+        tap(SIZE - 36f, SIZE - 108f)
+        waitForIdle()
+
+        assertEquals(ZOOM + 2, mapView.getCameraPosition().zoom, 0f)
     }
 
     private companion object {

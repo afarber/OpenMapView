@@ -374,6 +374,11 @@ internal class MapController(
     private var wantedTiles: Set<TileCoordinate>? = null
     private var prefetchedTiles = emptySet<TileCoordinate>()
     private var animationTargetTiles = emptySet<TileCoordinate>()
+
+    // The zoom that the last animation of a zoom button leads to, and the zoom at which that
+    // animation was stopped, if it was. See animateZoomStep().
+    private var zoomStepTarget: Float? = null
+    private var zoomStepStoppedAt: Float? = null
     private var tileRetries = TileRetryTracker()
     private var onTileLoadedCallback: (() -> Unit)? = null
 
@@ -1418,6 +1423,7 @@ internal class MapController(
         if (deferBoundsUpdate(cameraUpdate, listener)) return
         stopAnimation()
         commitPan()
+        zoomStepTarget = null
 
         val startPosition = getCameraPosition()
         val targetPosition = calculateTargetPosition(cameraUpdate, startPosition)
@@ -1469,6 +1475,7 @@ internal class MapController(
                     // still running and cancel it
                     animationJob = null
                     animationTargetTiles = emptySet()
+                    zoomStepTarget = null
                     listener?.onFinish()
 
                     // Fire camera idle event after animation completes, unless onFinish()
@@ -1485,6 +1492,7 @@ internal class MapController(
                     if (animationJob === coroutineContext[Job]) {
                         animationJob = null
                         animationTargetTiles = emptySet()
+                        zoomStepTarget = null
                     }
                 }
             }
@@ -1574,6 +1582,28 @@ internal class MapController(
     }
 
     /**
+     * Animates the camera one zoom level in or out, for the map's own zoom buttons.
+     *
+     * A tap during the animation of the previous one goes on from the zoom that animation
+     * leads to, also when the touch has just stopped it. So quick taps add up to whole
+     * levels, and the camera doesn't stop between two zoom levels, where the tiles are
+     * drawn scaled.
+     */
+    internal fun animateZoomStep(
+        levels: Int,
+        durationMs: Int,
+    ) {
+        // The previous step counts while it runs, or when it was stopped and the zoom
+        // has not changed since
+        val previousTarget = zoomStepTarget?.takeIf { animationJob != null || zoom == zoomStepStoppedAt }
+        val target = ((previousTarget ?: zoom) + levels).coerceIn(minZoomPreference, maxZoomPreference)
+        animateCamera(CameraUpdateFactory.zoomTo(target), durationMs, null, OnCameraMoveStartedListener.REASON_API_ANIMATION)
+        // After animateCamera(), which forgets the step of the animation it stops
+        zoomStepTarget = if (animationJob != null) target else null
+        zoomStepStoppedAt = null
+    }
+
+    /**
      * Stops any ongoing camera animation.
      *
      * If an animation is running, it will be cancelled and the listener's
@@ -1585,6 +1615,8 @@ internal class MapController(
             animationJob?.cancel()
             animationJob = null
             animationTargetTiles = emptySet()
+            // The next tap on a zoom button may go on from the target of a stopped step
+            if (zoomStepTarget != null) zoomStepStoppedAt = zoom
 
             // Fire camera move canceled event
             if (isCameraMoving) {

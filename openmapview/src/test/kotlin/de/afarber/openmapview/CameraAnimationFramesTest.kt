@@ -132,6 +132,100 @@ class CameraAnimationFramesTest {
         assertEquals(zoom, controller.getZoom(), 0.001f)
     }
 
+    @Test
+    fun testZoomStepDuringZoomStep_AddsUpToWholeLevels() {
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(5)
+        val zoom = controller.getZoom()
+        assertTrue("zoom $zoom", zoom > START_ZOOM && zoom < START_ZOOM + 1)
+
+        // The second tap of a quick double tap on the zoom-in button
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(START_ZOOM + 2, controller.getZoom(), 0f)
+    }
+
+    @Test
+    fun testZoomStepAfterStoppedZoomStep_AddsUpToWholeLevels() {
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(5)
+        // The finger of the second tap touches the map, which stops the animation
+        controller.stopAnimation()
+        val zoom = controller.getZoom()
+        assertTrue("zoom $zoom", zoom > START_ZOOM && zoom < START_ZOOM + 1)
+
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(START_ZOOM + 2, controller.getZoom(), 0f)
+    }
+
+    @Test
+    fun testZoomStepAfterStoppedZoomStepAndZoom_StartsAtTheCurrentZoom() {
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(5)
+        controller.stopAnimation()
+        // E.g. a pinch
+        controller.setZoom(START_ZOOM + 3.3f)
+
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(START_ZOOM + 4.3f, controller.getZoom(), 0.001f)
+    }
+
+    @Test
+    fun testZoomStepBackDuringZoomStep_ReturnsToTheStart() {
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(5)
+
+        controller.animateZoomStep(-1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(START_ZOOM, controller.getZoom(), 0f)
+    }
+
+    @Test
+    fun testZoomStepDuringOtherAnimation_StartsAtTheCurrentZoom() {
+        controller.animateCamera(CameraUpdateFactory.zoomTo(END_ZOOM), DURATION_MS, callback)
+        frames(5)
+        val zoom = controller.getZoom()
+        assertTrue("zoom $zoom", zoom > START_ZOOM && zoom < END_ZOOM)
+
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(1, cancelled)
+        assertEquals(zoom + 1, controller.getZoom(), 0.001f)
+    }
+
+    @Test
+    fun testZoomStepAfterZoomStep_StartsAtTheCurrentZoom() {
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+        controller.setZoom(START_ZOOM + 0.5f)
+
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(START_ZOOM + 1.5f, controller.getZoom(), 0.001f)
+    }
+
+    @Test
+    fun testZoomStepsDuringZoomStep_StopAtTheMaxZoom() {
+        controller.setMaxZoomPreference(START_ZOOM + 1.5f)
+
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(5)
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(5)
+        controller.animateZoomStep(1, DURATION_MS)
+        frames(DURATION_MS / FRAME_MS.toInt() + 3)
+
+        assertEquals(START_ZOOM + 1.5f, controller.getZoom(), 0f)
+    }
+
     private companion object {
         const val FRAME_MS = 16L
         const val DURATION_MS = 160
