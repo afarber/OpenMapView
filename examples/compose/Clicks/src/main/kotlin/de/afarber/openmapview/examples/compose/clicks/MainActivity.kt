@@ -20,9 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,21 +49,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// A marker dropped by a long press, numbered from 1
-private class Drop(
-    val number: Int,
-    val position: LatLng,
-)
-
 private fun LatLng.format() = "%.5f, %.5f".format(latitude, longitude)
 
 @Composable
 fun ClicksScreen() {
     // A fractional zoom: taps are converted to coordinates at any zoom
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(CITY_HALL, 14.5f) }
-    var lastTap by remember { mutableStateOf<LatLng?>(null) }
-    val drops = remember { mutableStateListOf<Drop>() }
-    var nextNumber by rememberSaveable { mutableStateOf(1) }
+    // LatLng is Parcelable, so the tap and the dropped markers survive rotation too
+    var lastTap by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var drops by rememberSaveable { mutableStateOf(listOf<LatLng>()) }
     var status by rememberSaveable { mutableStateOf("Tap the map, or long-press to drop a marker") }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -79,9 +71,8 @@ fun ClicksScreen() {
             },
             // A long press drops a numbered marker; tapping it opens its info window
             onMapLongClick = {
-                drops.add(Drop(nextNumber, it))
-                status = "Marker $nextNumber at ${it.format()}"
-                nextNumber++
+                drops = drops + it
+                status = "Marker ${drops.size} at ${it.format()}"
             },
         ) {
             // A changed center moves the same circle on the map
@@ -94,12 +85,12 @@ fun ClicksScreen() {
                     fillColor = Color(0x401E88E5),
                 )
             }
-            drops.forEach { drop ->
-                key(drop.number) {
+            drops.forEachIndexed { index, position ->
+                key(index) {
                     Marker(
-                        state = rememberMarkerState(drop.position),
-                        title = "Marker ${drop.number}",
-                        snippet = drop.position.format(),
+                        state = rememberMarkerState(position),
+                        title = "Marker ${index + 1}",
+                        snippet = position.format(),
                         icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE),
                     )
                 }
@@ -113,7 +104,7 @@ fun ClicksScreen() {
 
         FilledTonalButton(
             onClick = {
-                drops.clear()
+                drops = emptyList()
                 status = "Markers removed"
             },
             modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
