@@ -139,6 +139,18 @@ fun RotationScreen() {
                 bus.position = position
                 busHeading = turnToward(busHeading, roadHeading, (TURN_SPEED * seconds).toFloat())
 
+                // Touching the map, e.g. to turn it with two fingers, stops following the bus. The
+                // compass, one of the map's own buttons, turns a heading-up map north up. This is
+                // checked here and not in an effect, because the move() below ends the camera
+                // move that has just started, before an effect could see it.
+                if (cameraPositionState.isMoving) {
+                    when (cameraPositionState.cameraMoveStartedReason) {
+                        CameraMoveStartedReason.GESTURE -> mode = Mode.FREE
+                        CameraMoveStartedReason.API_ANIMATION -> if (mode == Mode.HEADING_UP) mode = Mode.NORTH_UP
+                        else -> {}
+                    }
+                }
+
                 // Following, like a navigation app: the camera turns smoothly toward the bus
                 // heading or north, around the camera target, which is the bus
                 if (mode != Mode.FREE) {
@@ -148,17 +160,6 @@ fun RotationScreen() {
                     cameraPositionState.move(CameraUpdateFactory.newCameraPosition(CameraPosition(position, camera.zoom, bearing)))
                 }
             }
-        }
-    }
-
-    // Touching the map, e.g. to turn it with two fingers, stops following the bus. The
-    // compass, one of the map's own buttons, turns a heading-up map north up.
-    LaunchedEffect(cameraPositionState.isMoving) {
-        if (!cameraPositionState.isMoving) return@LaunchedEffect
-        when (cameraPositionState.cameraMoveStartedReason) {
-            CameraMoveStartedReason.GESTURE -> mode = Mode.FREE
-            CameraMoveStartedReason.API_ANIMATION -> if (mode == Mode.HEADING_UP) mode = Mode.NORTH_UP
-            else -> {}
         }
     }
 
