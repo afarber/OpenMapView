@@ -52,7 +52,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 area.setStrokeWidth(highlighted ? 10f : 4f);
                 // The same color, more opaque
-                area.setFillColor(highlighted ? (fillColor | 0x90000000) : fillColor);
+                area.setFillColor(highlighted ? ((fillColor & 0x00FFFFFF) | 0x90000000) : fillColor);
             }
         }
 
