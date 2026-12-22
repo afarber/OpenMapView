@@ -8,6 +8,7 @@
 package de.afarber.openmapview.examples.views.maptypes;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
@@ -44,9 +45,17 @@ public class MainActivity extends AppCompatActivity {
         mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4720, 7.2300), 13f));
 
         // The attribution and the camera center stay clear of the list
-        findViewById(R.id.list_card).addOnLayoutChangeListener(
-                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                        mapView.setMapPadding(0, 0, mapView.getWidth() - left, 0));
+        View controls = findViewById(R.id.controls);
+        if (controls == null) {
+            findViewById(R.id.list_card).addOnLayoutChangeListener(
+                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                            mapView.setMapPadding(0, 0, mapView.getWidth() - left, 0));
+        } else {
+            // On a phone in portrait the panel is stacked below the status card, see layout-port.
+            // There the map content stays below both instead.
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
+        }
 
         RadioGroup group = findViewById(R.id.map_types);
         for (int mapType : MAP_TYPES) {

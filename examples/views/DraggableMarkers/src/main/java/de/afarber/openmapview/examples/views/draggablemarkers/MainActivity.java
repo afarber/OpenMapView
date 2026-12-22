@@ -8,6 +8,7 @@
 package de.afarber.openmapview.examples.views.draggablemarkers;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -49,6 +50,14 @@ public class MainActivity extends AppCompatActivity {
             int padding = Math.round(72 * getResources().getDisplayMetrics().density);
             LatLngBounds route = LatLngBounds.builder().include(START).include(DESTINATION).build();
             mapView.moveCamera(CameraUpdateFactory.newLatLngBounds(route, padding));
+        }
+
+        // On a phone in portrait the panel is stacked below the status card, see layout-port.
+        // There the map padding keeps the map content below both.
+        View controls = findViewById(R.id.controls);
+        if (controls != null) {
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
         }
 
         line = mapView.addPolyline(new PolylineOptions()
