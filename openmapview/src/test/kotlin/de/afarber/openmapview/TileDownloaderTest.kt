@@ -32,6 +32,38 @@ import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class TileDownloaderTest {
+    @Test
+    fun testNewDownloader_SilencesSlf4j() {
+        val before = System.getProperty(TileDownloader.SLF4J_VERBOSITY)
+        try {
+            System.clearProperty(TileDownloader.SLF4J_VERBOSITY)
+            TileDownloader().close()
+            assertEquals("ERROR", System.getProperty(TileDownloader.SLF4J_VERBOSITY))
+        } finally {
+            restoreProperty(before)
+        }
+    }
+
+    @Test
+    fun testNewDownloader_KeepsTheVerbosityOfTheApp() {
+        val before = System.getProperty(TileDownloader.SLF4J_VERBOSITY)
+        try {
+            System.setProperty(TileDownloader.SLF4J_VERBOSITY, "INFO")
+            TileDownloader().close()
+            assertEquals("INFO", System.getProperty(TileDownloader.SLF4J_VERBOSITY))
+        } finally {
+            restoreProperty(before)
+        }
+    }
+
+    private fun restoreProperty(value: String?) {
+        if (value == null) {
+            System.clearProperty(TileDownloader.SLF4J_VERBOSITY)
+        } else {
+            System.setProperty(TileDownloader.SLF4J_VERBOSITY, value)
+        }
+    }
+
     // The query of a tile URL holds the API key of the app
     @Test
     fun testFailedDownload_LogsTheUrlWithoutItsApiKey() =
