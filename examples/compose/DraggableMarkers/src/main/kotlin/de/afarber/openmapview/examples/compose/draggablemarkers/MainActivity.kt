@@ -39,10 +39,12 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.BitmapDescriptorFactory
-import de.afarber.openmapview.CameraPosition
+import de.afarber.openmapview.CameraUpdateFactory
 import de.afarber.openmapview.LatLng
+import de.afarber.openmapview.LatLngBounds
 import de.afarber.openmapview.compose.Marker
 import de.afarber.openmapview.compose.MarkerState
 import de.afarber.openmapview.compose.OpenMap
@@ -51,6 +53,9 @@ import de.afarber.openmapview.compose.rememberCameraPositionState
 
 private val START = LatLng(51.4783, 7.2231)
 private val DESTINATION = LatLng(51.4452, 7.2622)
+
+// Room around the route at start, for the markers and the cards
+private val FIT_PADDING = 72.dp
 
 // A marker of the route, with a state that follows the drags
 private class Stop(
@@ -88,7 +93,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DraggableMarkersScreen() {
-    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2380), 13f) }
+    // Start with the whole route on the screen, whatever its size, with room for the markers.
+    // Runs once: after a rotation the camera is restored instead.
+    val fitPadding = with(LocalDensity.current) { FIT_PADDING.roundToPx() }
+    val cameraPositionState =
+        rememberCameraPositionState {
+            move(CameraUpdateFactory.newLatLngBounds(LatLngBounds.builder().include(START).include(DESTINATION).build(), fitPadding))
+        }
     // The route from the start over the stops to the destination
     // rememberSaveable keeps the markers where they were dragged to over a rotation
     val route = rememberSaveable(saver = RouteSaver) { mutableStateListOf() }

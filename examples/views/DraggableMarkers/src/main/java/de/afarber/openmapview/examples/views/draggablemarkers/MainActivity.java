@@ -16,6 +16,7 @@ import androidx.core.os.BundleCompat;
 import de.afarber.openmapview.BitmapDescriptorFactory;
 import de.afarber.openmapview.CameraUpdateFactory;
 import de.afarber.openmapview.LatLng;
+import de.afarber.openmapview.LatLngBounds;
 import de.afarber.openmapview.Marker;
 import de.afarber.openmapview.MarkerOptions;
 import de.afarber.openmapview.OnMarkerDragListener;
@@ -45,7 +46,13 @@ public class MainActivity extends AppCompatActivity {
 
         mapView = findViewById(R.id.map_view);
         status = findViewById(R.id.status);
-        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2380), 13f));
+        if (savedInstanceState == null) {
+            // Start with the whole route on the screen, whatever its size, with room for the
+            // markers. After a rotation the map restores its camera instead.
+            int padding = Math.round(72 * getResources().getDisplayMetrics().density);
+            LatLngBounds route = LatLngBounds.builder().include(START).include(DESTINATION).build();
+            mapView.moveCamera(CameraUpdateFactory.newLatLngBounds(route, padding));
+        }
 
         line = mapView.addPolyline(new PolylineOptions()
                 .add(START, DESTINATION)
