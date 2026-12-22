@@ -10,6 +10,7 @@ package de.afarber.openmapview.examples.views.groundoverlays;
 import android.os.Bundle;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.slider.Slider;
 import de.afarber.openmapview.BitmapDescriptorFactory;
@@ -22,6 +23,8 @@ import de.afarber.openmapview.OpenMapView;
 
 public class MainActivity extends AppCompatActivity {
     private static final float FESTIVAL_WIDTH = 1000f;
+    private static final String STATE_VALUES = "values";
+    private static final String STATE_SELECTED = "selected";
 
     private OpenMapView mapView;
     private TextView selectionText;
@@ -29,6 +32,7 @@ public class MainActivity extends AppCompatActivity {
     private Slider bearingSlider;
     private Slider transparencySlider;
     private GroundOverlay festival;
+    private GroundOverlay campus;
     private GroundOverlay selected;
 
     @Override
@@ -52,7 +56,7 @@ public class MainActivity extends AppCompatActivity {
                 .clickable(true));
 
         // Placed by bounds: the image is stretched over the area of the campus
-        mapView.addGroundOverlay(new GroundOverlayOptions()
+        campus = mapView.addGroundOverlay(new GroundOverlayOptions()
                 .image(BitmapDescriptorFactory.fromResource(R.drawable.plan_campus))
                 .positionFromBounds(new LatLngBounds(new LatLng(51.4400, 7.2540), new LatLng(51.4500, 7.2730)))
                 .clickable(true));
@@ -74,6 +78,29 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         selectionText.setText(R.string.hint);
+
+        // After a rotation: turn and fade the plans as before, and select the same one
+        float[] values = savedInstanceState == null ? null : savedInstanceState.getFloatArray(STATE_VALUES);
+        if (values != null) {
+            festival.setBearing(values[0]);
+            festival.setTransparency(values[1]);
+            campus.setBearing(values[2]);
+            campus.setTransparency(values[3]);
+            int index = savedInstanceState.getInt(STATE_SELECTED);
+            if (index > 0) {
+                select(index == 1 ? festival : campus);
+            }
+        }
+    }
+
+    // The map does not keep its overlays over a rotation, so the app saves what the sliders changed
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putFloatArray(STATE_VALUES, new float[] {
+            festival.getBearing(), festival.getTransparency(), campus.getBearing(), campus.getTransparency(),
+        });
+        outState.putInt(STATE_SELECTED, selected == null ? 0 : selected == festival ? 1 : 2);
     }
 
     private void select(GroundOverlay overlay) {

@@ -24,8 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +54,18 @@ private class Plan(
     var transparency by mutableFloatStateOf(0f)
 }
 
+// Saves a plan over a rotation, as a list of simple values
+private val PlanSaver =
+    listSaver<Plan, Any>(
+        save = { listOf(it.title, it.bearing, it.transparency) },
+        restore = {
+            Plan(it[0] as String).apply {
+                bearing = it[1] as Float
+                transparency = it[2] as Float
+            }
+        },
+    )
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,9 +82,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun GroundOverlaysScreen() {
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2450), 12.7f) }
-    val festival = remember { Plan("Festival plan, ${FESTIVAL_WIDTH.roundToInt()} m wide") }
-    val campus = remember { Plan("Campus plan, stretched over its bounds") }
-    var selected by remember { mutableStateOf<Plan?>(null) }
+    // rememberSaveable keeps the plans and the selection over a rotation
+    val festival = rememberSaveable(saver = PlanSaver) { Plan("Festival plan, ${FESTIVAL_WIDTH.roundToInt()} m wide") }
+    val campus = rememberSaveable(saver = PlanSaver) { Plan("Campus plan, stretched over its bounds") }
+    var selectedIndex by rememberSaveable { mutableIntStateOf(-1) }
+    val selected = listOf(festival, campus).getOrNull(selectedIndex)
 
     // Keep the map and its controls clear of the system bars and the display cutout
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -82,7 +99,7 @@ fun GroundOverlaysScreen() {
                 bearing = festival.bearing,
                 transparency = festival.transparency,
                 clickable = true,
-                onClick = { selected = festival },
+                onClick = { selectedIndex = 0 },
             )
             // Placed by bounds: the image is stretched over the area of the campus
             GroundOverlay(
@@ -91,7 +108,7 @@ fun GroundOverlaysScreen() {
                 bearing = campus.bearing,
                 transparency = campus.transparency,
                 clickable = true,
-                onClick = { selected = campus },
+                onClick = { selectedIndex = 1 },
             )
         }
 

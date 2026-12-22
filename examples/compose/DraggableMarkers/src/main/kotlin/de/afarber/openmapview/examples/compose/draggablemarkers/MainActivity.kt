@@ -32,7 +32,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +62,15 @@ private class Stop(
     val state = MarkerState(position)
 }
 
+// Saves the route over a rotation, each marker as a list of simple values
+private val RouteSaver =
+    listSaver<MutableList<Stop>, List<Any>>(
+        save = { route -> route.map { listOf(it.id, it.title, it.hue, it.state.position.latitude, it.state.position.longitude) } },
+        restore = { saved ->
+            saved.map { Stop(it[0] as Int, it[1] as String, it[2] as Float, LatLng(it[3] as Double, it[4] as Double)) }.toMutableStateList()
+        },
+    )
+
 private fun LatLng.format() = "%.5f, %.5f".format(latitude, longitude)
 
 class MainActivity : ComponentActivity() {
@@ -78,10 +90,12 @@ class MainActivity : ComponentActivity() {
 fun DraggableMarkersScreen() {
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2380), 13f) }
     // The route from the start over the stops to the destination
-    val route = remember { mutableStateListOf<Stop>() }
-    var nextId by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var lastDragged by remember { mutableStateOf<Stop?>(null) }
+    // rememberSaveable keeps the markers where they were dragged to over a rotation
+    val route = rememberSaveable(saver = RouteSaver) { mutableStateListOf() }
+    var nextId by rememberSaveable { mutableIntStateOf(0) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastDraggedId by rememberSaveable { mutableIntStateOf(-1) }
+    val lastDragged = route.firstOrNull { it.id == lastDraggedId }
 
     // Inserts a stop before the destination, halfway from the previous point
     fun addStop() {
@@ -99,7 +113,7 @@ fun DraggableMarkersScreen() {
         route.add(Stop(nextId++, "Destination", BitmapDescriptorFactory.HUE_RED, DESTINATION))
         addStop()
         message = "Drag a marker to change the route"
-        lastDragged = null
+        lastDraggedId = -1
     }
 
     if (route.isEmpty()) reset()
@@ -108,7 +122,7 @@ fun DraggableMarkersScreen() {
     val dragging = route.firstOrNull { it.state.isDragging }
     LaunchedEffect(dragging) {
         if (dragging != null) {
-            lastDragged = dragging
+            lastDraggedId = dragging.id
             message = null
         }
     }

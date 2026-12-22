@@ -33,7 +33,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +60,18 @@ private class Area(
     var radius by mutableFloatStateOf(radius)
 }
 
+// Saves the circles over a rotation, each as a list of simple values. The color follows from the index.
+private val AreasSaver =
+    listSaver<MutableList<Area>, List<Any>>(
+        save = { areas -> areas.map { listOf(it.id, it.name, it.center.latitude, it.center.longitude, it.radius) } },
+        restore = { saved ->
+            saved
+                .mapIndexed { index, it ->
+                    Area(it[0] as Int, it[1] as String, LatLng(it[2] as Double, it[3] as Double), it[4] as Float, COLORS[index % COLORS.size])
+                }.toMutableStateList()
+        },
+    )
+
 private fun Area.radiusText() = if (radius < 1000) "%.0f m".format(radius) else "%.1f km".format(radius / 1000)
 
 class MainActivity : ComponentActivity() {
@@ -75,10 +90,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CirclesScreen() {
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4660, 7.2380), 11.9f) }
-    val areas = remember { mutableStateListOf<Area>() }
-    var nextId by remember { mutableIntStateOf(0) }
-    var selected by remember { mutableStateOf<Area?>(null) }
-    var message by remember { mutableStateOf("Tap a circle to select it") }
+    // rememberSaveable keeps the circles and the selection over a rotation
+    val areas = rememberSaveable(saver = AreasSaver) { mutableStateListOf() }
+    var nextId by rememberSaveable { mutableIntStateOf(0) }
+    var selectedId by rememberSaveable { mutableIntStateOf(-1) }
+    val selected = areas.firstOrNull { it.id == selectedId }
+    var message by rememberSaveable { mutableStateOf("Tap a circle to select it") }
 
     fun add(
         name: String,
@@ -110,7 +127,7 @@ fun CirclesScreen() {
                         clickable = true,
                         zIndex = if (isSelected) 1f else 0f,
                         // Where circles overlap, the topmost one gets the tap
-                        onClick = { selected = area },
+                        onClick = { selectedId = area.id },
                     )
                 }
             }
@@ -130,7 +147,7 @@ fun CirclesScreen() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(
-                onClick = { selected = add("Circle ${areas.size + 1}", cameraPositionState.position.target, 800f) },
+                onClick = { selectedId = add("Circle ${areas.size + 1}", cameraPositionState.position.target, 800f).id },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Add circle")
@@ -138,7 +155,7 @@ fun CirclesScreen() {
             FilledTonalButton(
                 onClick = {
                     areas.clear()
-                    selected = null
+                    selectedId = -1
                     message = "Circles removed"
                 },
                 modifier = Modifier.fillMaxWidth(),

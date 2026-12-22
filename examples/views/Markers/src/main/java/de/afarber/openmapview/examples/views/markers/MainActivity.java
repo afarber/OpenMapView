@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import de.afarber.openmapview.BitmapDescriptorFactory;
 import de.afarber.openmapview.CameraUpdateFactory;
@@ -54,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
     private final List<Marker> markers = new ArrayList<>();
     private LatLngBounds allPlaces;
     private int selected = -1;
+    private static final String STATE_SELECTED = "selected";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,7 +102,17 @@ public class MainActivity extends AppCompatActivity {
                 marker -> eventText.setText(getString(R.string.info_window_clicked, marker.getTitle())));
         mapView.setOnInfoWindowCloseListener(
                 marker -> eventText.setText(getString(R.string.info_window_closed, marker.getTitle())));
+        // After a rotation the same marker is selected. Its info window is not shown again.
+        if (savedInstanceState != null) {
+            selected = savedInstanceState.getInt(STATE_SELECTED, -1);
+        }
         showSelection();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED, selected);
     }
 
     private void select(int index) {

@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.compose.ui.graphics.PathEffect;
 import de.afarber.openmapview.CameraUpdateFactory;
@@ -71,6 +72,7 @@ public class MainActivity extends AppCompatActivity {
     private final List<Item> items = new ArrayList<>();
     private LatLngBounds overview;
     private int selected = -1;
+    private static final String STATE_SELECTED = "selected";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -137,8 +139,16 @@ public class MainActivity extends AppCompatActivity {
                 mapView.setMapPadding(0, card.getBottom(), mapView.getWidth() - panel.getLeft(), 0);
         card.addOnLayoutChangeListener(padding);
         panel.addOnLayoutChangeListener(padding);
-        // Once the map is laid out, show all shapes in Bochum
-        mapView.post(() -> mapView.moveCamera(CameraUpdateFactory.newLatLngBounds(overview, 64)));
+        if (savedInstanceState == null) {
+            // Once the map is laid out, show all shapes in Bochum
+            mapView.post(() -> mapView.moveCamera(CameraUpdateFactory.newLatLngBounds(overview, 64)));
+        } else {
+            // After a rotation the map restores its camera, and the same shape is highlighted
+            selected = savedInstanceState.getInt(STATE_SELECTED, -1);
+            if (selected >= 0) {
+                items.get(selected).setHighlighted(true);
+            }
+        }
 
         findViewById(R.id.button_previous).setOnClickListener(
                 v -> select((selected <= 0 ? items.size() : selected) - 1));
@@ -149,6 +159,12 @@ public class MainActivity extends AppCompatActivity {
         mapView.setOnPolylineClickListener(line -> select((Integer) line.getTag()));
         mapView.setOnPolygonClickListener(area -> select((Integer) area.getTag()));
         showSelection();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED, selected);
     }
 
     private void addLine(int color, float width, Item item) {

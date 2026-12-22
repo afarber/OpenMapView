@@ -33,6 +33,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +62,13 @@ private val PLACES =
         Place("Ruhr University", LatLng(51.4452, 7.2622)),
     )
 
+// Saves the selected place over a rotation, as a list of simple values
+private val PlaceSaver =
+    listSaver<Place?, Any>(
+        save = { place -> place?.let { listOf(it.name, it.position.latitude, it.position.longitude) } ?: emptyList() },
+        restore = { if (it.isEmpty()) null else Place(it[0] as String, LatLng(it[1] as Double, it[2] as Double)) },
+    )
+
 // The panel width plus its margins: the camera centers in the area left of it
 private val PANEL_WIDTH = 240.dp
 private val PANEL_PADDING = PANEL_WIDTH + 32.dp
@@ -80,8 +89,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ToolbarScreen() {
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4720, 7.2300), 13f) }
-    var selected by remember { mutableStateOf<Place?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
+    // rememberSaveable keeps the selected place over a rotation
+    var selected by rememberSaveable(stateSaver = PlaceSaver) { mutableStateOf(null) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 

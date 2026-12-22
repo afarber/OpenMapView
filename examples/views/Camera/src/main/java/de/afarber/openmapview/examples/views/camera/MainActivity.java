@@ -70,7 +70,10 @@ public class MainActivity extends AppCompatActivity {
             showCamera();
         });
         showCamera();
-        callbackText.setText(R.string.pick_destination);
+        // After a rotation the text view restores its text itself (android:freezesText)
+        if (savedInstanceState == null) {
+            callbackText.setText(R.string.pick_destination);
+        }
     }
 
     private void flyOnClick(int buttonId, int nameId, LatLng target, float zoom) {

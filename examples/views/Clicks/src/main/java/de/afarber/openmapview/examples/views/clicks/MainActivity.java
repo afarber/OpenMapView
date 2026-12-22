@@ -10,7 +10,9 @@ package de.afarber.openmapview.examples.views.clicks;
 import android.os.Bundle;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.os.BundleCompat;
 import de.afarber.openmapview.BitmapDescriptorFactory;
 import de.afarber.openmapview.CameraUpdateFactory;
 import de.afarber.openmapview.Circle;
@@ -24,6 +26,8 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private static final LatLng CITY_HALL = new LatLng(51.4817, 7.2165);
+    private static final String STATE_TAP = "tap";
+    private static final String STATE_MARKERS = "markers";
 
     private OpenMapView mapView;
     private TextView status;
@@ -41,32 +45,33 @@ public class MainActivity extends AppCompatActivity {
         status = findViewById(R.id.status);
         // A fractional zoom: taps are converted to coordinates at any zoom
         mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(CITY_HALL, 14.5f));
-        status.setText(R.string.hint);
-
-        // A tap reports its coordinates; the circle is a live shape, moved with a setter
-        mapView.setOnMapClickListener(latLng -> {
-            if (lastTap == null) {
-                lastTap = mapView.addCircle(new CircleOptions()
-                        .center(latLng)
-                        .radius(80f)
-                        .strokeColor(0xFF1E88E5)
-                        .strokeWidth(4f)
-                        .fillColor(0x401E88E5));
-            } else {
-                lastTap.setCenter(latLng);
+        if (savedInstanceState == null) {
+            status.setText(R.string.hint);
+        } else {
+            // After a rotation: the tap circle and the markers come back from the saved state,
+            // the status text restores itself (android:freezesText)
+            LatLng tap = BundleCompat.getParcelable(savedInstanceState, STATE_TAP, LatLng.class);
+            if (tap != null) {
+                showTap(tap);
             }
+            List<LatLng> dropped = BundleCompat.getParcelableArrayList(savedInstanceState, STATE_MARKERS, LatLng.class);
+            if (dropped != null) {
+                for (LatLng position : dropped) {
+                    dropMarker(position);
+                }
+            }
+        }
+
+        // A tap reports its coordinates
+        mapView.setOnMapClickListener(latLng -> {
+            showTap(latLng);
             status.setText(getString(R.string.tapped, latLng.latitude, latLng.longitude));
         });
 
         // A long press drops a numbered marker; tapping it opens its info window
         mapView.setOnMapLongClickListener(latLng -> {
-            int number = markers.size() + 1;
-            markers.add(mapView.addMarker(new MarkerOptions()
-                    .position(latLng)
-                    .title(getString(R.string.marker_title, number))
-                    .snippet(String.format(java.util.Locale.ROOT, "%.5f, %.5f", latLng.latitude, latLng.longitude))
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE))));
-            status.setText(getString(R.string.dropped, number, latLng.latitude, latLng.longitude));
+            dropMarker(latLng);
+            status.setText(getString(R.string.dropped, markers.size(), latLng.latitude, latLng.longitude));
         });
 
         findViewById(R.id.button_clear).setOnClickListener(v -> {
@@ -76,5 +81,41 @@ public class MainActivity extends AppCompatActivity {
             markers.clear();
             status.setText(R.string.cleared);
         });
+    }
+
+    // The map does not keep its shapes and markers over a rotation, so the app saves their positions
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (lastTap != null) {
+            outState.putParcelable(STATE_TAP, lastTap.getCenter());
+        }
+        ArrayList<LatLng> dropped = new ArrayList<>();
+        for (Marker marker : markers) {
+            dropped.add(marker.getPosition());
+        }
+        outState.putParcelableArrayList(STATE_MARKERS, dropped);
+    }
+
+    // The circle is a live shape, moved with a setter
+    private void showTap(LatLng latLng) {
+        if (lastTap == null) {
+            lastTap = mapView.addCircle(new CircleOptions()
+                    .center(latLng)
+                    .radius(80f)
+                    .strokeColor(0xFF1E88E5)
+                    .strokeWidth(4f)
+                    .fillColor(0x401E88E5));
+        } else {
+            lastTap.setCenter(latLng);
+        }
+    }
+
+    private void dropMarker(LatLng latLng) {
+        markers.add(mapView.addMarker(new MarkerOptions()
+                .position(latLng)
+                .title(getString(R.string.marker_title, markers.size() + 1))
+                .snippet(String.format(java.util.Locale.ROOT, "%.5f, %.5f", latLng.latitude, latLng.longitude))
+                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE))));
     }
 }

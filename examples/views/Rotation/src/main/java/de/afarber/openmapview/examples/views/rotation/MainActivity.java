@@ -12,6 +12,7 @@ import android.view.Choreographer;
 import android.widget.Button;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -53,6 +54,9 @@ public class MainActivity extends AppCompatActivity implements Choreographer.Fra
     // north, or left alone after the user turned or moved the map
     private enum Mode { HEADING_UP, NORTH_UP, FREE }
 
+    private static final String STATE_MODE = "mode";
+    private static final String STATE_DISTANCE = "distance";
+
     private OpenMapView mapView;
     private Marker bus;
     private TextView status;
@@ -77,14 +81,20 @@ public class MainActivity extends AppCompatActivity implements Choreographer.Fra
         headingUpButton = findViewById(R.id.button_heading_up);
         northUpButton = findViewById(R.id.button_north_up);
 
-        busHeading = headingAt(0);
-        mapView.moveCamera(CameraUpdateFactory.newCameraPosition(
-                CameraPosition.builder().target(ROUTE.get(0)).zoom(15.5f).bearing(busHeading).build()));
+        // After a rotation the bus drives on from where it was, and the map restores its camera
+        if (savedInstanceState != null) {
+            distance = savedInstanceState.getDouble(STATE_DISTANCE);
+        }
+        busHeading = headingAt(distance);
+        if (savedInstanceState == null) {
+            mapView.moveCamera(CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.builder().target(ROUTE.get(0)).zoom(15.5f).bearing(busHeading).build()));
+        }
         mapView.addPolyline(new PolylineOptions().addAll(ROUTE).color(0xC01565C0).width(10f));
         // A flat icon lies on the map and turns with it, so its rotation is relative to north.
         // Any other icon faces the screen, so its rotation is relative to the screen.
         bus = mapView.addMarker(new MarkerOptions()
-                .position(ROUTE.get(0))
+                .position(positionAt(distance))
                 .icon(BitmapDescriptorFactory.fromResource(R.drawable.bus_arrow))
                 .anchor(0.5f, 0.5f)
                 .rotation(busHeading)
@@ -113,7 +123,14 @@ public class MainActivity extends AppCompatActivity implements Choreographer.Fra
                         CameraPosition.builder(camera).bearing(value).build()));
             }
         });
-        setMode(Mode.HEADING_UP);
+        setMode(savedInstanceState == null ? Mode.HEADING_UP : Mode.values()[savedInstanceState.getInt(STATE_MODE)]);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_MODE, mode.ordinal());
+        outState.putDouble(STATE_DISTANCE, distance);
     }
 
     @Override

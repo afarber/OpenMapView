@@ -11,7 +11,9 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.os.BundleCompat;
 import de.afarber.openmapview.CameraUpdateFactory;
 import de.afarber.openmapview.LatLng;
 import de.afarber.openmapview.Marker;
@@ -25,6 +27,8 @@ public class MainActivity extends AppCompatActivity {
     private View openButton;
     private Marker marker;
     private String label;
+    private static final String STATE_LABEL = "label";
+    private static final String STATE_POSITION = "position";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +43,13 @@ public class MainActivity extends AppCompatActivity {
         openButton = findViewById(R.id.button_open);
         mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4720, 7.2300), 13f));
         placeText.setText(R.string.hint);
+        // After a rotation the selected place gets its marker again; the map restores its camera
+        LatLng saved = savedInstanceState == null
+                ? null
+                : BundleCompat.getParcelable(savedInstanceState, STATE_POSITION, LatLng.class);
+        if (saved != null) {
+            show(savedInstanceState.getString(STATE_LABEL), saved);
+        }
 
         // The camera centers in the area left of the panel, so the selected place isn't hidden
         View panel = findViewById(R.id.panel);
@@ -63,14 +74,27 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (marker != null) {
+            outState.putString(STATE_LABEL, label);
+            outState.putParcelable(STATE_POSITION, marker.getPosition());
+        }
+    }
+
     private void select(String name, LatLng position) {
+        show(name, position);
+        // The selected place becomes the camera target, which openInExternalApp() opens
+        mapView.animateCamera(CameraUpdateFactory.newLatLngZoom(position, 15f), 800);
+    }
+
+    private void show(String name, LatLng position) {
         label = name;
         if (marker != null) {
             mapView.removeMarker(marker);
         }
         marker = mapView.addMarker(new MarkerOptions().position(position).title(name));
-        // The selected place becomes the camera target, which openInExternalApp() opens
-        mapView.animateCamera(CameraUpdateFactory.newLatLngZoom(position, 15f), 800);
         placeText.setText(name);
         coordinatesText.setText(getString(R.string.coordinates, position.latitude, position.longitude));
         openButton.setEnabled(true);
