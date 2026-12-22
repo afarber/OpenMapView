@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.BitmapDescriptorFactory
-import de.afarber.openmapview.CameraPosition
+import de.afarber.openmapview.CameraUpdateFactory
 import de.afarber.openmapview.LatLng
 import de.afarber.openmapview.LatLngBounds
 import de.afarber.openmapview.compose.GroundOverlay
@@ -50,6 +50,10 @@ import kotlin.math.roundToInt
 private const val FESTIVAL_WIDTH = 1000f
 private val FESTIVAL_POSITION = LatLng(51.4840, 7.2310)
 private val CAMPUS_BOUNDS = LatLngBounds(LatLng(51.4400, 7.2540), LatLng(51.4500, 7.2730))
+
+// The area of both plans: the campus, extended to the far corner of the festival plan
+private val BOTH_PLANS = CAMPUS_BOUNDS.including(LatLng(51.4880, 7.2230))
+private val FIT_PADDING = 48.dp
 
 // The bearing and transparency of one plan, changed by the sliders
 private class Plan(
@@ -74,7 +78,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun GroundOverlaysScreen() {
-    val cameraPositionState = rememberCameraPositionState { position = CameraPosition(LatLng(51.4630, 7.2450), 12.7f) }
+    // Start with both plans on the screen, whatever its size.
+    // Runs once: after a rotation the camera is restored instead.
+    val fitPadding = with(LocalDensity.current) { FIT_PADDING.roundToPx() }
+    val cameraPositionState = rememberCameraPositionState { move(CameraUpdateFactory.newLatLngBounds(BOTH_PLANS, fitPadding)) }
     val festival = remember { Plan("Festival plan, ${FESTIVAL_WIDTH.roundToInt()} m wide") }
     val campus = remember { Plan("Campus plan, stretched over its bounds") }
     var selected by remember { mutableStateOf<Plan?>(null) }

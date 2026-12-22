@@ -125,8 +125,9 @@ public class MainActivity extends AppCompatActivity {
             markers.get(selected).hideInfoWindow();
             selected = -1;
         }
-        // Fits all places into the area left of the panel, with 64 px to spare
-        mapView.animateCamera(CameraUpdateFactory.newLatLngBounds(allPlaces, 64), 1000);
+        // Fits all places into the area left of the panel, with room for a whole marker at the edges
+        int padding = Math.round(64 * getResources().getDisplayMetrics().density);
+        mapView.animateCamera(CameraUpdateFactory.newLatLngBounds(allPlaces, padding), 1000);
         showSelection();
     }
 
