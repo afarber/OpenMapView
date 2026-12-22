@@ -21,6 +21,24 @@ import kotlinx.coroutines.CancellationException
 internal class TileDownloader {
     companion object {
         private val TAG = TileDownloader::class.java.simpleName
+
+        internal const val SLF4J_VERBOSITY = "slf4j.internal.verbosity"
+
+        /**
+         * Ktor logs through SLF4J, which prints a warning to System.err when the app has
+         * no SLF4J provider. Keeps SLF4J quiet about itself, unless the app has decided on it.
+         * SLF4J reads the property once, when its first logger is created.
+         */
+        internal fun silenceSlf4j() {
+            if (System.getProperty(SLF4J_VERBOSITY) == null) {
+                System.setProperty(SLF4J_VERBOSITY, "ERROR")
+            }
+        }
+    }
+
+    init {
+        // Before the client below creates the first logger
+        silenceSlf4j()
     }
 
     private val client =
