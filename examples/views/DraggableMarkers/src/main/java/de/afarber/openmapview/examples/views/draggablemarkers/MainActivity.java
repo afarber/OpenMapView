@@ -11,7 +11,9 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.os.BundleCompat;
 import de.afarber.openmapview.BitmapDescriptorFactory;
 import de.afarber.openmapview.CameraUpdateFactory;
 import de.afarber.openmapview.LatLng;
@@ -28,6 +30,7 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
     private static final LatLng START = new LatLng(51.4783, 7.2231);
     private static final LatLng DESTINATION = new LatLng(51.4452, 7.2622);
+    private static final String STATE_ROUTE = "route";
 
     private OpenMapView mapView;
     private TextView status;
@@ -64,7 +67,22 @@ public class MainActivity extends AppCompatActivity {
                 .add(START, DESTINATION)
                 .color(0xFF1E88E5)
                 .width(8f));
-        reset();
+        // After a rotation the markers come back where they were dragged to, and the status
+        // text restores itself (android:freezesText)
+        List<LatLng> saved = savedInstanceState == null
+                ? null
+                : BundleCompat.getParcelableArrayList(savedInstanceState, STATE_ROUTE, LatLng.class);
+        if (saved == null) {
+            reset();
+        } else {
+            for (int i = 0; i < saved.size(); i++) {
+                boolean first = i == 0;
+                boolean last = i == saved.size() - 1;
+                route.add(addMarker(saved.get(i), first ? "Start" : last ? "Destination" : "Stop " + i,
+                        first ? BitmapDescriptorFactory.HUE_GREEN : last ? BitmapDescriptorFactory.HUE_RED : BitmapDescriptorFactory.HUE_ORANGE));
+            }
+            updateLine();
+        }
 
         findViewById(R.id.button_add).setOnClickListener(v -> addStop());
         findViewById(R.id.button_reset).setOnClickListener(v -> reset());
@@ -91,6 +109,17 @@ public class MainActivity extends AppCompatActivity {
                 status.setText(getString(R.string.dropped, marker.getTitle(), position.latitude, position.longitude));
             }
         });
+    }
+
+    // The map does not keep its markers over a rotation, so the app saves their positions
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        ArrayList<LatLng> positions = new ArrayList<>();
+        for (Marker marker : route) {
+            positions.add(marker.getPosition());
+        }
+        outState.putParcelableArrayList(STATE_ROUTE, positions);
     }
 
     private Marker addMarker(LatLng position, String title, float hue) {

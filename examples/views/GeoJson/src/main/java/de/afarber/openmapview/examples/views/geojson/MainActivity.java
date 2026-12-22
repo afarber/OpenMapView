@@ -60,7 +60,10 @@ public class MainActivity extends AppCompatActivity {
             showFeature(marker.getTag());
             return false;
         });
-        showLoaded();
+        // After a rotation the text views restore the selected feature themselves (android:freezesText)
+        if (savedInstanceState == null) {
+            showLoaded();
+        }
 
         // The camera fits the data into the area below the status card and left of the panel,
         // which also leaves room for the marker icons above their points
@@ -78,7 +81,10 @@ public class MainActivity extends AppCompatActivity {
             controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
                     mapView.setMapPadding(0, bottom, 0, 0));
         }
-        mapView.post(this::showAll);
+        // After a rotation the map restores its camera instead
+        if (savedInstanceState == null) {
+            mapView.post(this::showAll);
+        }
         findViewById(R.id.button_fit).setOnClickListener(v -> {
             showAll();
             showLoaded();

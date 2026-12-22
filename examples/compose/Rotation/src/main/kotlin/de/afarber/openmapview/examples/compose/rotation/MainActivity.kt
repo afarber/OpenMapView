@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -119,23 +120,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun RotationScreen() {
-    val start = routeAt(0.0)
+    // How far the bus has driven, kept over a rotation. A plain holder and not a state,
+    // because it changes with every frame and nothing on the screen reads it.
+    val distance = rememberSaveable { doubleArrayOf(0.0) }
+    val start = routeAt(distance[0])
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(start.first, 15.5f, start.second) }
     val bus = rememberMarkerState(start.first)
     var busHeading by remember { mutableFloatStateOf(start.second) }
-    var mode by remember { mutableStateOf(Mode.HEADING_UP) }
-    var flat by remember { mutableStateOf(true) }
+    var mode by rememberSaveable { mutableStateOf(Mode.HEADING_UP) }
+    var flat by rememberSaveable { mutableStateOf(true) }
 
     // Moves the bus along the loop once per display frame, and the camera with it
     LaunchedEffect(Unit) {
-        var distance = 0.0
         var lastFrame = withFrameNanos { it }
         while (true) {
             withFrameNanos { frame ->
                 val seconds = (frame - lastFrame) / 1e9
                 lastFrame = frame
-                distance += SPEED * seconds
-                val (position, roadHeading) = routeAt(distance)
+                distance[0] += SPEED * seconds
+                val (position, roadHeading) = routeAt(distance[0])
                 bus.position = position
                 busHeading = turnToward(busHeading, roadHeading, (TURN_SPEED * seconds).toFloat())
 

@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +69,13 @@ private class Feature(
     val description: String,
 )
 
+// Saves the selected feature over a rotation, as a list of simple values
+private val FeatureSaver =
+    listSaver<Feature?, String>(
+        save = { feature -> feature?.let { listOf(it.name, it.description) } ?: emptyList() },
+        restore = { if (it.isEmpty()) null else Feature(it[0], it[1]) },
+    )
+
 private fun Any?.toFeature(): Feature? = (this as? JSONObject)?.let { Feature(it.optString("name"), it.optString("description")) }
 
 class MainActivity : ComponentActivity() {
@@ -93,7 +101,7 @@ fun GeoJsonScreen() {
     var showPoints by rememberSaveable { mutableStateOf(true) }
     var showLines by rememberSaveable { mutableStateOf(true) }
     var showAreas by rememberSaveable { mutableStateOf(true) }
-    var selected by remember { mutableStateOf<Feature?>(null) }
+    var selected by rememberSaveable(stateSaver = FeatureSaver) { mutableStateOf(null) }
     // On a phone in portrait there is no room for the panel beside the status card: it goes
     // below it, and the content padding keeps the map content below both
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT

@@ -34,8 +34,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -78,7 +80,11 @@ fun OverlaysScreen() {
                 PredefinedTileProviders.waymarkedTrailsMtb(),
             )
         }
-    val visible = remember { mutableStateListOf(true, true, true) }
+    // Saved as a plain list, so the switches keep their state over a rotation
+    val visible =
+        rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) {
+            mutableStateListOf(true, true, true)
+        }
     var transparency by rememberSaveable { mutableFloatStateOf(0f) }
 
     // On a phone in portrait there is no room for the panel beside the status card: it goes
