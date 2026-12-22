@@ -11,50 +11,18 @@
         android:layout_height="match_parent" />
 
     <!-- The selected map type and whether it needs an API key -->
-    <com.google.android.material.card.MaterialCardView
+    <include
+        layout="@layout/status_card"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_margin="16dp">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <TextView
-                android:id="@+id/name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-            <TextView
-                android:id="@+id/key"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+        android:layout_margin="16dp" />
 
     <!-- All map types, filled in from MapType -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/list_card"
+    <include
+        layout="@layout/panel"
         android:layout_width="280dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
-        android:layout_margin="16dp">
-
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <RadioGroup
-                android:id="@+id/map_types"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp" />
-        </ScrollView>
-    </com.google.android.material.card.MaterialCardView>
+        android:layout_margin="16dp" />
 </FrameLayout>

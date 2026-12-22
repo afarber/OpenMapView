@@ -7,6 +7,7 @@
 
 package de.afarber.openmapview.examples.compose.polylines
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -34,12 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.CameraPosition
@@ -168,6 +170,10 @@ fun PolylinesScreen() {
     val cameraPositionState = rememberCameraPositionState { position = CameraPosition(BOCHUM, 12f) }
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     // The bottom of the status card: the camera fits shapes into the area below it
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    var controlsBottom by remember { mutableStateOf(0.dp) }
     var cardBottom by remember { mutableStateOf(0.dp) }
     var fittedOverview by rememberSaveable { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -185,7 +191,7 @@ fun PolylinesScreen() {
 
     // Once the card is measured, show all shapes in Bochum, without animation. The effect
     // uses the value of this composition, which the map's content padding also gets.
-    val measuredCardBottom = cardBottom
+    val measuredCardBottom = if (portrait) controlsBottom else cardBottom
     LaunchedEffect(measuredCardBottom) {
         if (measuredCardBottom > 0.dp && !fittedOverview) {
             cameraPositionState.move(CameraUpdateFactory.newLatLngBounds(OVERVIEW, 64))
@@ -199,7 +205,7 @@ fun PolylinesScreen() {
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
             // Neither the status card nor the panel covers the selected shape
-            contentPadding = PaddingValues(top = cardBottom, end = PANEL_PADDING),
+            contentPadding = if (portrait) PaddingValues(top = controlsBottom) else PaddingValues(top = cardBottom, end = PANEL_PADDING),
         ) {
             // The dashed straight line shows how the geodesic flight is curved
             Polyline(
@@ -237,38 +243,55 @@ fun PolylinesScreen() {
             }
         }
 
-        // The selected shape and its description
-        Card(
-            modifier =
-            Modifier
-                .align(Alignment.TopStart)
-                .padding(16.dp)
-                .onGloballyPositioned { cardBottom = with(density) { it.boundsInParent().bottom.toDp() } },
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                if (selected < 0) {
-                    Text("Tap a line or an area, or Next", style = MaterialTheme.typography.titleMedium)
-                } else {
-                    Text("${selected + 1} of ${ITEMS.size}: ${ITEMS[selected].title}", style = MaterialTheme.typography.titleMedium)
-                    Text(ITEMS[selected].snippet, style = MaterialTheme.typography.bodyMedium)
+            // The selected shape and its description
+            Card(
+                // On a wide screen the map content stays below the card and left of the panel
+                modifier = Modifier.onSizeChanged { cardBottom = with(density) { it.height.toDp() } + 16.dp },
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    if (selected < 0) {
+                        Text("Tap a line or an area, or Next", style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        Text("${selected + 1} of ${ITEMS.size}: ${ITEMS[selected].title}", style = MaterialTheme.typography.titleMedium)
+                        Text(ITEMS[selected].snippet, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
+            // Selection buttons
+            Column(
+                modifier = if (portrait) Modifier.fillMaxWidth() else Modifier.width(PANEL_WIDTH),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = { select((if (selected <= 0) ITEMS.size else selected) - 1) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Previous")
+                }
+                Button(onClick = { select((selected + 1) % ITEMS.size) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Next")
+                }
+                FilledTonalButton(onClick = { showOverview() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Overview")
                 }
             }
         }
+    }
+}
 
-        // Selection buttons
-        Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).width(PANEL_WIDTH),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(onClick = { select((if (selected <= 0) ITEMS.size else selected) - 1) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Previous")
-            }
-            Button(onClick = { select((selected + 1) % ITEMS.size) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Next")
-            }
-            FilledTonalButton(onClick = { showOverview() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Overview")
-            }
-        }
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }

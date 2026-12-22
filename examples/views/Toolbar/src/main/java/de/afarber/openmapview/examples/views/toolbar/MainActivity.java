@@ -42,8 +42,16 @@ public class MainActivity extends AppCompatActivity {
 
         // The camera centers in the area left of the panel, so the selected place isn't hidden
         View panel = findViewById(R.id.panel);
-        panel.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                mapView.setMapPadding(0, 0, mapView.getWidth() - left, 0));
+        View controls = findViewById(R.id.controls);
+        if (controls == null) {
+            panel.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, 0, mapView.getWidth() - left, 0));
+        } else {
+            // On a phone in portrait the panel is stacked below the status card, see layout-port.
+            // There the map content stays below both instead.
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
+        }
 
         findViewById(R.id.button_museum).setOnClickListener(
                 v -> select(getString(R.string.museum), new LatLng(51.4892, 7.2174)));

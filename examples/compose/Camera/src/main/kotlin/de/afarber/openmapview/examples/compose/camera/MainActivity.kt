@@ -7,6 +7,7 @@
 
 package de.afarber.openmapview.examples.compose.camera
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -36,8 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.CameraPosition
 import de.afarber.openmapview.CameraUpdateFactory
@@ -110,48 +115,59 @@ fun CameraScreen() {
             }
     }
 
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val density = LocalDensity.current
+    var controlsBottom by remember { mutableStateOf(0.dp) }
+
     // Keep the map and its controls clear of the system bars and the display cutout
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
             // The camera centers in the area left of the panel, so the destination isn't hidden
-            contentPadding = PaddingValues(end = PANEL_PADDING),
+            contentPadding = if (portrait) PaddingValues(top = controlsBottom) else PaddingValues(end = PANEL_PADDING),
         )
 
-        // The camera state and the last animation callback
-        Card(modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                CameraStatus(cameraPositionState)
-                Text(callback, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-
-        // Destinations, the animation duration and the stop button
-        Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).width(PANEL_WIDTH),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
         ) {
-            DESTINATIONS.forEach { destination ->
-                Button(onClick = { fly(destination) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(destination.name)
+            // The camera state and the last animation callback
+            Card {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    CameraStatus(cameraPositionState)
+                    Text(callback, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Card {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                    DURATIONS.forEachIndexed { index, (label, _) ->
-                        SegmentedButton(
-                            selected = index == duration,
-                            onClick = { duration = index },
-                            shape = SegmentedButtonDefaults.itemShape(index, DURATIONS.size),
-                        ) {
-                            Text(label)
+
+            // Destinations, the animation duration and the stop button
+            Column(
+                modifier = if (portrait) Modifier.fillMaxWidth() else Modifier.width(PANEL_WIDTH),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DESTINATIONS.forEach { destination ->
+                    Button(onClick = { fly(destination) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(destination.name)
+                    }
+                }
+                Card {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                        DURATIONS.forEachIndexed { index, (label, _) ->
+                            SegmentedButton(
+                                selected = index == duration,
+                                onClick = { duration = index },
+                                shape = SegmentedButtonDefaults.itemShape(index, DURATIONS.size),
+                            ) {
+                                Text(label)
+                            }
                         }
                     }
                 }
-            }
-            FilledTonalButton(onClick = { flight?.cancel() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Stop")
+                FilledTonalButton(onClick = { flight?.cancel() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Stop")
+                }
             }
         }
     }
@@ -169,4 +185,19 @@ fun CameraStatus(cameraPositionState: CameraPositionState) {
             else -> "moving by the app"
         }
     Text("Zoom %.1f, %s".format(cameraPositionState.position.zoom, state), style = MaterialTheme.typography.titleMedium)
+}
+
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
+    }
 }

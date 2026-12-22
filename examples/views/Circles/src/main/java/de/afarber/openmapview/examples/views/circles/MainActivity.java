@@ -8,6 +8,7 @@
 package de.afarber.openmapview.examples.views.circles;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,6 +42,14 @@ public class MainActivity extends AppCompatActivity {
         status = findViewById(R.id.status);
         slider = findViewById(R.id.slider_radius);
         mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4660, 7.2380), 11.9f));
+
+        // On a phone in portrait the panel is stacked below the status card, see layout-port.
+        // There the map padding keeps the map content below both.
+        View controls = findViewById(R.id.controls);
+        if (controls != null) {
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
+        }
 
         // Radii are in meters, so a circle keeps its size on the ground at any zoom
         addCircle("Main Station", new LatLng(51.4783, 7.2231), 500f);

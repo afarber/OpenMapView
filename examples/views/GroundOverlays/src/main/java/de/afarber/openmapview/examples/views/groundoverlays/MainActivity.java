@@ -8,6 +8,7 @@
 package de.afarber.openmapview.examples.views.groundoverlays;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -44,6 +45,14 @@ public class MainActivity extends AppCompatActivity {
         bearingSlider = findViewById(R.id.slider_bearing);
         transparencySlider = findViewById(R.id.slider_transparency);
         mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2450), 12.7f));
+
+        // On a phone in portrait the panel is stacked below the status card, see layout-port.
+        // There the map padding keeps the map content below both.
+        View controls = findViewById(R.id.controls);
+        if (controls != null) {
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
+        }
 
         // Placed by position: the image is 1 km wide at the Stadtpark, its height follows the image
         festival = mapView.addGroundOverlay(new GroundOverlayOptions()

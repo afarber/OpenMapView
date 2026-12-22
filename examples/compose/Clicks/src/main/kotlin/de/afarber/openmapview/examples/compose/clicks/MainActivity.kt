@@ -7,12 +7,19 @@
 
 package de.afarber.openmapview.examples.compose.clicks
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Card
@@ -23,11 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.BitmapDescriptorFactory
 import de.afarber.openmapview.CameraPosition
@@ -64,11 +74,18 @@ fun ClicksScreen() {
     var drops by rememberSaveable { mutableStateOf(listOf<LatLng>()) }
     var status by rememberSaveable { mutableStateOf("Tap the map, or long-press to drop a marker") }
 
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val density = LocalDensity.current
+    var controlsBottom by remember { mutableStateOf(0.dp) }
+
     // Keep the map and its controls clear of the system bars and the display cutout
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
+            contentPadding = PaddingValues(top = if (portrait) controlsBottom else 0.dp),
             // A tap reports its coordinates
             onMapClick = {
                 lastTap = it
@@ -102,19 +119,38 @@ fun ClicksScreen() {
             }
         }
 
-        // The last tap or long press
-        Card(modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Text(status, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.titleMedium)
-        }
-
-        FilledTonalButton(
-            onClick = {
-                drops = emptyList()
-                status = "Markers removed"
-            },
-            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
         ) {
-            Text("Clear markers")
+            // The last tap or long press
+            Card {
+                Text(status, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.titleMedium)
+            }
+
+            FilledTonalButton(
+                onClick = {
+                    drops = emptyList()
+                    status = "Markers removed"
+                },
+            ) {
+                Text("Clear markers")
+            }
         }
+    }
+}
+
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }

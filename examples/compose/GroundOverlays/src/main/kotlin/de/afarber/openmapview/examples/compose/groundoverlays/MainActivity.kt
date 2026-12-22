@@ -7,13 +7,19 @@
 
 package de.afarber.openmapview.examples.compose.groundoverlays
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -27,8 +33,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.BitmapDescriptorFactory
 import de.afarber.openmapview.CameraPosition
@@ -71,9 +79,19 @@ fun GroundOverlaysScreen() {
     val campus = remember { Plan("Campus plan, stretched over its bounds") }
     var selected by remember { mutableStateOf<Plan?>(null) }
 
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val density = LocalDensity.current
+    var controlsBottom by remember { mutableStateOf(0.dp) }
+
     // Keep the map and its controls clear of the system bars and the display cutout
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-        OpenMap(modifier = Modifier.fillMaxSize(), cameraPositionState = cameraPositionState) {
+        OpenMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = cameraPositionState,
+            contentPadding = PaddingValues(top = if (portrait) controlsBottom else 0.dp),
+        ) {
             // Placed by position: the image is 1 km wide at the Stadtpark, its height follows the image
             GroundOverlay(
                 image = BitmapDescriptorFactory.fromResource(R.drawable.plan_festival),
@@ -95,43 +113,63 @@ fun GroundOverlaysScreen() {
             )
         }
 
-        // The selected plan
-        Card(modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                val plan = selected
-                if (plan == null) {
-                    Text("Tap a plan to select it", style = MaterialTheme.typography.titleMedium)
-                } else {
-                    Text(plan.title, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Bearing ${plan.bearing.roundToInt()}°, ${(plan.transparency * 100).roundToInt()}% transparent",
-                        style = MaterialTheme.typography.bodyMedium,
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
+        ) {
+            // The selected plan
+            Card {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    val plan = selected
+                    if (plan == null) {
+                        Text("Tap a plan to select it", style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        Text(plan.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Bearing ${plan.bearing.roundToInt()}°, ${(plan.transparency * 100).roundToInt()}% transparent",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+
+            // Bearing and transparency of the selected plan: changed parameters update the
+            // same overlay on the map while the sliders move
+            Card(modifier = if (portrait) Modifier.fillMaxWidth() else Modifier.width(260.dp)) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Text("Bearing", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = selected?.bearing ?: 0f,
+                        onValueChange = { selected?.bearing = it },
+                        valueRange = 0f..360f,
+                        enabled = selected != null,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    Text("Transparency", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = selected?.transparency ?: 0f,
+                        onValueChange = { selected?.transparency = it },
+                        valueRange = 0f..0.9f,
+                        enabled = selected != null,
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
             }
         }
+    }
+}
 
-        // Bearing and transparency of the selected plan: changed parameters update the
-        // same overlay on the map while the sliders move
-        Card(modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).width(260.dp)) {
-            Column(modifier = Modifier.padding(top = 8.dp)) {
-                Text("Bearing", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
-                Slider(
-                    value = selected?.bearing ?: 0f,
-                    onValueChange = { selected?.bearing = it },
-                    valueRange = 0f..360f,
-                    enabled = selected != null,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-                Text("Transparency", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge)
-                Slider(
-                    value = selected?.transparency ?: 0f,
-                    onValueChange = { selected?.transparency = it },
-                    valueRange = 0f..0.9f,
-                    enabled = selected != null,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
-        }
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }

@@ -7,6 +7,7 @@
 
 package de.afarber.openmapview.examples.compose.zoom
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,9 +15,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -34,12 +37,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.CameraPosition
 import de.afarber.openmapview.CameraUpdate
@@ -91,11 +98,18 @@ fun ZoomScreen() {
         scope.launch { cameraPositionState.animate(update, durationMs) }
     }
 
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val density = LocalDensity.current
+    var controlsBottom by remember { mutableStateOf(0.dp) }
+
     // Keep the map and its controls clear of the system bars and the display cutout
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
+            contentPadding = PaddingValues(top = if (portrait) controlsBottom else 0.dp),
             // Zooming in or out beyond the limits makes the map edges glow
             properties =
             if (limitZoom) {
@@ -109,21 +123,26 @@ fun ZoomScreen() {
             Marker(state = rememberMarkerState(CITY_HALL), title = "Bochum City Hall")
         }
 
-        ZoomStatus(cameraPositionState, Modifier.align(Alignment.TopStart).padding(16.dp))
-
-        // Zoom levels to fly to, and the zoom settings
-        Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).width(250.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
         ) {
-            LEVELS.forEach { (name, zoom) ->
-                Button(onClick = { animateTo(CameraUpdateFactory.zoomTo(zoom), 1000) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(name)
+            ZoomStatus(cameraPositionState)
+
+            // Zoom levels to fly to, and the zoom settings
+            Column(
+                modifier = if (portrait) Modifier.fillMaxWidth() else Modifier.width(250.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LEVELS.forEach { (name, zoom) ->
+                    Button(onClick = { animateTo(CameraUpdateFactory.zoomTo(zoom), 1000) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(name)
+                    }
                 }
-            }
-            Card {
-                SwitchRow("Limit zoom to 10-16", limitZoom) { limitZoom = it }
-                SwitchRow("Built-in zoom buttons", zoomButtons) { zoomButtons = it }
+                Card {
+                    SwitchRow("Limit zoom to 10-16", limitZoom) { limitZoom = it }
+                    SwitchRow("Built-in zoom buttons", zoomButtons) { zoomButtons = it }
+                }
             }
         }
 
@@ -182,5 +201,20 @@ fun ZoomButton(
 ) {
     FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(76.dp)) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(40.dp))
+    }
+}
+
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }

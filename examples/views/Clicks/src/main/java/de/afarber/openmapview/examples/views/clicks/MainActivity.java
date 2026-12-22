@@ -8,6 +8,7 @@
 package de.afarber.openmapview.examples.views.clicks;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,6 +42,14 @@ public class MainActivity extends AppCompatActivity {
         status = findViewById(R.id.status);
         // A fractional zoom: taps are converted to coordinates at any zoom
         mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(CITY_HALL, 14.5f));
+
+        // On a phone in portrait the panel is stacked below the status card, see layout-port.
+        // There the map padding keeps the map content below both.
+        View controls = findViewById(R.id.controls);
+        if (controls != null) {
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
+        }
         status.setText(R.string.hint);
 
         // A tap reports its coordinates; the circle is a live shape, moved with a setter

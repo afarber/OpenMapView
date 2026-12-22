@@ -7,6 +7,7 @@
 
 package de.afarber.openmapview.examples.compose.markers
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -33,8 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.BitmapDescriptorFactory
 import de.afarber.openmapview.CameraPosition
@@ -109,13 +114,19 @@ fun MarkersScreen() {
         scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(ALL_PLACES, 64), 1000) }
     }
 
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val density = LocalDensity.current
+    var controlsBottom by remember { mutableStateOf(0.dp) }
+
     // Keep the map and its controls clear of the system bars and the display cutout
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
             // The camera centers in the area left of the panel, so the selected marker isn't hidden
-            contentPadding = PaddingValues(end = PANEL_PADDING),
+            contentPadding = if (portrait) PaddingValues(top = controlsBottom) else PaddingValues(end = PANEL_PADDING),
         ) {
             PLACES.forEachIndexed { index, place ->
                 // Title and snippet are shown in the marker's info window
@@ -135,33 +146,53 @@ fun MarkersScreen() {
             }
         }
 
-        // The selected marker and the last info window event
-        Card(modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = if (selected < 0) "Tap a marker or Next" else "${selected + 1} of ${PLACES.size}: ${PLACES[selected].title}",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (event.isNotEmpty()) {
-                    Text(event, style = MaterialTheme.typography.bodyMedium)
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
+        ) {
+            // The selected marker and the last info window event
+            Card {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = if (selected < 0) "Tap a marker or Next" else "${selected + 1} of ${PLACES.size}: ${PLACES[selected].title}",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (event.isNotEmpty()) {
+                        Text(event, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
+            // Selection buttons. The content padding keeps the selected marker out from under them.
+            Column(
+                modifier = if (portrait) Modifier.fillMaxWidth() else Modifier.width(PANEL_WIDTH),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = { select((if (selected <= 0) PLACES.size else selected) - 1) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Previous")
+                }
+                Button(onClick = { select((selected + 1) % PLACES.size) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Next")
+                }
+                FilledTonalButton(onClick = { showAll() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Show all")
                 }
             }
         }
+    }
+}
 
-        // Selection buttons. The content padding keeps the selected marker out from under them.
-        Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).width(PANEL_WIDTH),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(onClick = { select((if (selected <= 0) PLACES.size else selected) - 1) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Previous")
-            }
-            Button(onClick = { select((selected + 1) % PLACES.size) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Next")
-            }
-            FilledTonalButton(onClick = { showAll() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Show all")
-            }
-        }
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }
