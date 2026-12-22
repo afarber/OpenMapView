@@ -69,10 +69,18 @@ public class MainActivity extends AppCompatActivity {
         // which also leaves room for the marker icons above their points
         View card = findViewById(R.id.status_card);
         View panel = findViewById(R.id.panel);
-        View.OnLayoutChangeListener padding = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                mapView.setMapPadding(0, card.getBottom(), mapView.getWidth() - panel.getLeft(), 0);
-        card.addOnLayoutChangeListener(padding);
-        panel.addOnLayoutChangeListener(padding);
+        View controls = findViewById(R.id.controls);
+        if (controls == null) {
+            View.OnLayoutChangeListener padding = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, card.getBottom(), mapView.getWidth() - panel.getLeft(), 0);
+            card.addOnLayoutChangeListener(padding);
+            panel.addOnLayoutChangeListener(padding);
+        } else {
+            // On a phone in portrait the panel is stacked below the status card, see layout-port.
+            // There the map content stays below both instead.
+            controls.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    mapView.setMapPadding(0, bottom, 0, 0));
+        }
         // After a rotation the map restores its camera instead
         if (savedInstanceState == null) {
             mapView.post(this::showAll);

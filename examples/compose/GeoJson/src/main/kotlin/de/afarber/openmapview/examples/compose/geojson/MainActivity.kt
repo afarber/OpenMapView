@@ -7,16 +7,19 @@
 
 package de.afarber.openmapview.examples.compose.geojson
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -36,8 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -99,6 +102,10 @@ fun GeoJsonScreen() {
     var showLines by rememberSaveable { mutableStateOf(true) }
     var showAreas by rememberSaveable { mutableStateOf(true) }
     var selected by rememberSaveable(stateSaver = FeatureSaver) { mutableStateOf(null) }
+    // On a phone in portrait there is no room for the panel beside the status card: it goes
+    // below it, and the content padding keeps the map content below both
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    var controlsBottom by remember { mutableStateOf(0.dp) }
     var cardBottom by remember { mutableStateOf(0.dp) }
     var fitted by rememberSaveable { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -106,7 +113,7 @@ fun GeoJsonScreen() {
 
     // Once the status card is measured, the camera fits the data into the area below it,
     // which also leaves room for the marker icons above their points
-    val measuredCardBottom = cardBottom
+    val measuredCardBottom = if (portrait) controlsBottom else cardBottom
     LaunchedEffect(measuredCardBottom) {
         if (measuredCardBottom > 0.dp && !fitted) {
             fitted = true
@@ -119,7 +126,7 @@ fun GeoJsonScreen() {
         OpenMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            contentPadding = PaddingValues(top = cardBottom, end = PANEL_PADDING),
+            contentPadding = if (portrait) PaddingValues(top = controlsBottom) else PaddingValues(top = cardBottom, end = PANEL_PADDING),
         ) {
             // Each shape's tag holds the properties of its GeoJSON feature
             result.polygons.forEach { area ->
@@ -163,39 +170,41 @@ fun GeoJsonScreen() {
             }
         }
 
-        // The tapped feature, or what was loaded
-        Card(
-            modifier =
-            Modifier
-                .align(Alignment.TopStart)
-                .padding(16.dp)
-                .onGloballyPositioned { cardBottom = with(density) { it.boundsInParent().bottom.toDp() } },
+        Controls(
+            portrait,
+            Modifier.padding(16.dp).onSizeChanged { controlsBottom = with(density) { it.height.toDp() } + 16.dp },
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                val feature = selected
-                Text(
-                    feature?.name
-                        ?: "${result.markers.size} points, ${result.polylines.size} lines, ${result.polygons.size} areas",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(feature?.description ?: "Tap a feature for its details", style = MaterialTheme.typography.bodyMedium)
+            // The tapped feature, or what was loaded
+            Card(
+                // On a wide screen the map content stays below the card and left of the panel
+                modifier = Modifier.onSizeChanged { cardBottom = with(density) { it.height.toDp() } + 16.dp },
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    val feature = selected
+                    Text(
+                        feature?.name
+                            ?: "${result.markers.size} points, ${result.polylines.size} lines, ${result.polygons.size} areas",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(feature?.description ?: "Tap a feature for its details", style = MaterialTheme.typography.bodyMedium)
+                }
             }
-        }
 
-        // Hide and show features, and fit them all again
-        Card(modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).width(PANEL_WIDTH)) {
-            Column(modifier = Modifier.padding(8.dp)) {
-                LabeledSwitch("Points", showPoints) { showPoints = it }
-                LabeledSwitch("Lines", showLines) { showLines = it }
-                LabeledSwitch("Areas", showAreas) { showAreas = it }
-                FilledTonalButton(
-                    onClick = {
-                        selected = null
-                        scope.launch { showAll(cameraPositionState, result) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Show all")
+            // Hide and show features, and fit them all again
+            Card(modifier = if (portrait) Modifier.fillMaxWidth() else Modifier.width(PANEL_WIDTH)) {
+                Column(modifier = Modifier.padding(8.dp)) {
+                    LabeledSwitch("Points", showPoints) { showPoints = it }
+                    LabeledSwitch("Lines", showLines) { showLines = it }
+                    LabeledSwitch("Areas", showAreas) { showAreas = it }
+                    FilledTonalButton(
+                        onClick = {
+                            selected = null
+                            scope.launch { showAll(cameraPositionState, result) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Show all")
+                    }
                 }
             }
         }
@@ -222,5 +231,20 @@ private fun LabeledSwitch(
     ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+// The status card and the panel: in the top corners of a wide screen, one below the other on a
+// phone in portrait
+@Composable
+private fun Controls(
+    portrait: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (portrait) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }

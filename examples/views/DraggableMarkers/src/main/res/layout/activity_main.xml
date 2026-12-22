@@ -11,41 +11,17 @@
         android:layout_height="match_parent" />
 
     <!-- The last drag event -->
-    <com.google.android.material.card.MaterialCardView
+    <include
+        layout="@layout/status_card"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_margin="16dp">
+        android:layout_margin="16dp" />
 
-        <TextView
-            android:id="@+id/status"
-            android:freezesText="true"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="12dp"
-            android:textAppearance="?attr/textAppearanceTitleMedium" />
-    </com.google.android.material.card.MaterialCardView>
-
-    <LinearLayout
+    <include
+        layout="@layout/panel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_margin="16dp"
-        android:minWidth="200dp"
-        android:orientation="vertical">
-
-        <Button
-            android:id="@+id/button_add"
-            style="@style/Widget.Material3.Button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/add_stop" />
-
-        <Button
-            android:id="@+id/button_reset"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/reset" />
-    </LinearLayout>
+        android:layout_margin="16dp" />
 </FrameLayout>
