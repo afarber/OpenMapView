@@ -13,10 +13,10 @@ Add to your `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("de.afarber:openmapview:1.0.1")
+    implementation("de.afarber:openmapview:1.0.2")
 
     // Optional: the OpenMap composable for Jetpack Compose
-    implementation("de.afarber:openmapview-compose:1.0.1")
+    implementation("de.afarber:openmapview-compose:1.0.2")
 }
 ```
 
