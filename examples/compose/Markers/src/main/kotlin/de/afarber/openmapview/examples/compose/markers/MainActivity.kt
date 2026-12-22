@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import de.afarber.openmapview.BitmapDescriptorFactory
 import de.afarber.openmapview.CameraPosition
@@ -102,11 +103,13 @@ fun MarkersScreen() {
         scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLng(PLACES[index].position), 1000) }
     }
 
+    val fitPadding = with(LocalDensity.current) { 64.dp.roundToPx() }
+
     fun showAll() {
         if (selected >= 0) markerStates[selected].hideInfoWindow()
         selected = -1
-        // Fits all places into the area left of the panel, with 64 px to spare
-        scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(ALL_PLACES, 64), 1000) }
+        // Fits all places into the area left of the panel, with room for a whole marker at the edges
+        scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(ALL_PLACES, fitPadding), 1000) }
     }
 
     // Keep the map and its controls clear of the system bars and the display cutout

@@ -22,6 +22,9 @@ import de.afarber.openmapview.OpenMapView;
 
 public class MainActivity extends AppCompatActivity {
     private static final float FESTIVAL_WIDTH = 1000f;
+    private static final LatLngBounds CAMPUS_BOUNDS = new LatLngBounds(new LatLng(51.4400, 7.2540), new LatLng(51.4500, 7.2730));
+    // The area of both plans: the campus, extended to the far corner of the festival plan
+    private static final LatLngBounds BOTH_PLANS = CAMPUS_BOUNDS.including(new LatLng(51.4880, 7.2230));
 
     private OpenMapView mapView;
     private TextView selectionText;
@@ -43,7 +46,12 @@ public class MainActivity extends AppCompatActivity {
         valuesText = findViewById(R.id.values);
         bearingSlider = findViewById(R.id.slider_bearing);
         transparencySlider = findViewById(R.id.slider_transparency);
-        mapView.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(51.4630, 7.2450), 12.7f));
+        if (savedInstanceState == null) {
+            // Start with both plans on the screen, whatever its size.
+            // After a rotation the map restores its camera instead.
+            int padding = Math.round(48 * getResources().getDisplayMetrics().density);
+            mapView.moveCamera(CameraUpdateFactory.newLatLngBounds(BOTH_PLANS, padding));
+        }
 
         // Placed by position: the image is 1 km wide at the Stadtpark, its height follows the image
         festival = mapView.addGroundOverlay(new GroundOverlayOptions()
@@ -54,7 +62,7 @@ public class MainActivity extends AppCompatActivity {
         // Placed by bounds: the image is stretched over the area of the campus
         mapView.addGroundOverlay(new GroundOverlayOptions()
                 .image(BitmapDescriptorFactory.fromResource(R.drawable.plan_campus))
-                .positionFromBounds(new LatLngBounds(new LatLng(51.4400, 7.2540), new LatLng(51.4500, 7.2730)))
+                .positionFromBounds(CAMPUS_BOUNDS)
                 .clickable(true));
 
         // Only clickable overlays report taps
